@@ -22,7 +22,15 @@ bb plugin config excalidash set apiKey "exd_..."
 
 ## How it works
 
-The panels embed ExcaliDash in an iframe. Serving `bb` and ExcaliDash from the same host (for example, the same Tailscale hostname on different ports) lets ExcaliDash's `SameSite=Lax` cookies work inside the iframe without extra proxy headers.
+The panels embed ExcaliDash in an iframe. ExcaliDash's sign-in cookies are `SameSite=Lax`, so the frame stays signed in only when it is the same site as the bb page: the same host name (for example, the same Tailscale hostname on a different port) or the same parent domain (`bb.example.com` and `draw.example.com`).
+
+When bb opens on several domains, list ExcaliDash's address for each; the panel picks the one that matches the page and falls back to `url`:
+
+```sh
+bb plugin config excalidash set frameUrls "https://draw.example.com"
+```
+
+Add each such address to ExcaliDash's `FRONTEND_URL` as well.
 
 ## Develop
 
