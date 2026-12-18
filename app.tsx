@@ -2,9 +2,10 @@
 //
 // Both surfaces show ExcaliDash itself in an iframe: its own editor, collections,
 // history and live collaboration keep working, and nothing is copied into bb.
-// This works because bb and ExcaliDash are served from the same host (same site),
-// so ExcaliDash's SameSite=Lax cookies reach the frame, and ExcaliDash sends no
-// frame-blocking headers on its pages.
+// This works because the frame is the same site as the bb page: ExcaliDash's
+// SameSite=Lax cookies reach it only then. When bb is reachable on several domains,
+// `frameUrls` lists ExcaliDash's address for each, and the panel picks the one that
+// matches the page (pickFrameBase). ExcaliDash sends no frame-blocking headers on its pages.
 //
 // Agents point at a board with `::excalidash{board="<id>" title="…"}` in a reply;
 // the card it renders opens that board in the thread's side panel.
@@ -14,15 +15,16 @@ import type {
   PluginNavPanelProps,
   PluginThreadPanelProps,
 } from "@get-bb/plugin-sdk/app";
-import { BOARD_ID, excalidashBase } from "./shared.ts";
+import { BOARD_ID, excalidashBase, frameBases, pickFrameBase } from "./shared.ts";
 
 type ExcalidashUrl = { state: "loading" } | { state: "invalid" } | { state: "ready"; base: string };
 
 function useExcalidashUrl(): ExcalidashUrl {
   const { values, isLoading } = useSettings();
   if (isLoading) return { state: "loading" };
-  const base = excalidashBase(values?.url);
-  return base === null ? { state: "invalid" } : { state: "ready", base };
+  const primary = excalidashBase(values?.url);
+  if (primary === null) return { state: "invalid" };
+  return { state: "ready", base: pickFrameBase(primary, frameBases(values?.frameUrls), window.location.hostname) };
 }
 
 /** ExcaliDash page for a board id, or the dashboard when the id is missing or malformed. */

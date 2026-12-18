@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
 import plugin from "../server.ts";
-import { DEFAULT_URL, excalidashBase } from "../shared.ts";
+import { DEFAULT_URL, excalidashBase, frameBases, pickFrameBase } from "../shared.ts";
 
 test("accepts only http(s) ExcaliDash addresses", () => {
   assert.equal(excalidashBase(""), DEFAULT_URL);
@@ -16,6 +16,23 @@ test("accepts only http(s) ExcaliDash addresses", () => {
   for (const bad of ["javascript:alert(1)", "data:text/html,<b>x</b>", "file:///etc/passwd", "not a url"]) {
     assert.equal(excalidashBase(bad), null, bad);
   }
+});
+
+test("the panel embeds the ExcaliDash address of the same site as the bb page", () => {
+  const tailnet = "https://merlin-hermes.tail78400e.ts.net:9450";
+  const extra = frameBases(" https://draw.example.com/, javascript:alert(1)");
+  assert.deepEqual(extra, ["https://draw.example.com"]);
+  assert.equal(pickFrameBase(tailnet, extra, "bb.example.com"), "https://draw.example.com");
+  assert.equal(pickFrameBase(tailnet, extra, "merlin-hermes.tail78400e.ts.net"), tailnet);
+  assert.equal(pickFrameBase(tailnet, extra, "localhost"), tailnet);
+});
+
+test("the frameUrls setting refuses a non-http address", async () => {
+  const { bb, harness } = createFakePluginHost({ pluginId: "excalidash" });
+  await plugin(bb);
+  await assert.rejects(harness.setSettings({ frameUrls: "https://ok.example, javascript:alert(1)" }));
+  await harness.setSettings({ frameUrls: "https://ok.example, https://draw.example.com" });
+  await harness.setSettings({ frameUrls: "" });
 });
 
 test("the url setting refuses a non-http address", async () => {

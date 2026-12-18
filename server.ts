@@ -124,6 +124,18 @@ export default async function plugin(bb: BbPluginApi) {
         .string()
         .refine((value) => excalidashBase(value) !== null, "Нужен адрес вида https://host:port"),
     },
+    frameUrls: {
+      type: "string",
+      label: "Другие адреса ExcaliDash",
+      description:
+        "Адреса того же сервера для других доменов bb, через запятую. Панель берёт адрес того же сайта, что и открытый bb (иначе вход в ExcaliDash не держится), а при отсутствии такого — основной.",
+      experimental_schema: z
+        .string()
+        .refine(
+          (value) => value.split(/[\s,]+/).every((entry) => entry === "" || excalidashBase(entry) !== null),
+          "Нужны адреса вида https://host через запятую",
+        ),
+    },
     apiKey: {
       type: "string",
       label: "ExcaliDash API-ключ",
